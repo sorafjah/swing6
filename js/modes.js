@@ -51,7 +51,7 @@ function setupRace(ci) {
   const c = COURSES[ci], path = coursePath(c), L = path[path.length - 1].w, n = Math.floor((L - 80) / c.gap); T.list = []; const co = [];
   const at = s => { let i = path.findIndex(p => p.w >= s); if (i < 1) i = 1; const A = path[i - 1], B = path[i], k = (s - A.w) / Math.max(0.01, B.w - A.w); return { p: A.clone().lerp(B, k), d: B.clone().sub(A).normalize() }; };
   for (let i = 0; i <= n; i++) { const s = 80 + i * c.gap, q = at(Math.min(s, L - 1)); q.p.y = clamp(30 + Math.sin(i * 1.15 + ci) * 9 + (i === 0 ? 14 : 0), 16, 48); T.list.push({ p: q.p, d: q.d, r: c.r }); if (i < n) for (let k = 1; k <= 4; k++) { const u = k / 5, e = at(s + u * c.gap); e.p.y = 30 + Math.sin((i + u) * 1.15 + ci) * 9 - Math.sin(u * Math.PI) * 9; e.p.y = Math.max(7, e.p.y); co.push(e.p); } }
-  setCoins(co); T.idx = 0; T.hit = 0; T.len = L; T.par = c.gold;
+  setCoins(co); T.idx = 0; T.hit = 0; T.len = L; T.par = Math.round(c.gold / CFG.pace);
 }
 // もくひょうへ すこし ひきよせる
 function home(p, dist, k, dt, on = true, side = k) {

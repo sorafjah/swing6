@@ -33,7 +33,7 @@ function shoot() {
   if (P.capture && P.capture()) { P.refire = 0.5; return; }
   const side = P.sideWant || -P.side, a = findAnchor(side, !!P.sideWant); if (!a) { P.refire = 0.12; return; }
   P.side = a.side; P.chose = P.sideWant; P.Av.copy(a.p); fwd(t1); right(t2); const rel = a.p.clone().sub(P.pos), f = clamp(rel.dot(t1), 13, 27), r = clamp(rel.dot(t2), -30, 30);
-  P.A.copy(P.pos).addScaledVector(t1, f).addScaledVector(t2, P.chose ? a.side * clamp(Math.abs(r), 7, 11) : r * 0.2); P.A.y = a.p.y; const L0 = P.A.distanceTo(P.pos);
+  P.A.copy(P.pos).addScaledVector(t1, f).addScaledVector(t2, P.chose ? a.side * clamp(Math.abs(r), 6, 9) : r * 0.2); P.A.y = a.p.y; const L0 = P.A.distanceTo(P.pos);
   const fl = Math.max(floorAt(P.pos.x, P.pos.z, P.pos.y), floorAt(P.A.x, P.A.z, P.pos.y)); P.L = L0; P.Lt = clamp(P.A.y - Math.max(fl + C.clear, wantY() - 17), C.minRope, Math.max(L0 + 16, 40));
   P.state = 'swing'; P.st = 0; P.webT++; P.ev('web', a);
 }
@@ -70,7 +70,7 @@ function steering(h) {
   if (P.state !== 'wall' && own < 0.5 && !P.out && hs() > 8) {   // かべに ちかづいたら すこし よける
     let q = 0; for (const s of [-1, 1]) { const a = P.h - s * 0.42, r = ray2(p.x, p.z, Math.sin(a), Math.cos(a), 17, p.y + 1); if (r) q += s * (1 - r.t / 17); } if (!P.wallAt || Math.abs(q) > 0.05) y += q * 2.1;
   }
-  P.turn += (y - P.turn) * damp(10, h); turn(P.turn * h);
+  P.turn += (y - P.turn) * damp(5.5, h); turn(P.turn * h);
 }
 function land(y, box) {
   const imp = -P.vel.y; P.pos.y = y + C.R; P.vel.y = 0; if (P.state === 'swing') { P.ev('drop'); } P.state = 'run'; P.groundT = 0; P.idle = 0; P.combo = 0; P.floor = box; P.ev('land', imp);

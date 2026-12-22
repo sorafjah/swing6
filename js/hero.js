@@ -10,10 +10,10 @@ export class Hero {
     this.root = grp(scene); this.root.scale.setScalar(S); this.body = grp(this.root); const J = this.J = {};
     const n = col(NAVY), n2 = col(NAVY2), cr = col(CREAM), o = col(OR), o2 = col(OR2), sk = col(SKIN), dk = col(DARK), te = col(TEAL, 0.35), wh = col(0xffffff, 0.25);
     // こし
-    J.hip = grp(this.body, 0, -0.18, 0); put(J.hip, G.sph(0.19, 14, 10), n2).scale.set(1.08, 0.82, 0.95); put(J.hip, G.tor(0.185, 0.045, 6, 20), o, 0, 0.09, 0, Math.PI / 2).scale.set(1.05, 0.95, 1.2); fin(J.hip);
+    J.hip = grp(this.body, 0, -0.18, 0); put(J.hip, G.sph(0.19, 14, 10), n2).scale.set(1.08, 0.82, 0.95); fin(J.hip);
     // むね
     J.tor = grp(this.body, 0, -0.08, 0); const c = put(J.tor, G.cap(0.2, 0.2, 6, 14), n, 0, 0.2, 0); c.scale.set(1.08, 1, 0.88);
-    put(J.tor, G.box(0.09, 0.42, 0.04), cr, 0.09, 0.2, 0.165, 0, 0.25, 0.42); put(J.tor, G.box(0.09, 0.42, 0.04), cr, -0.09, 0.2, 0.165, 0, -0.25, -0.42);
+    put(J.tor, G.box(0.075, 0.36, 0.04), cr, 0.08, 0.19, 0.17, 0, 0.25, -0.44); put(J.tor, G.box(0.075, 0.36, 0.04), cr, -0.08, 0.19, 0.17, 0, -0.25, 0.44);
     put(J.tor, G.tor(0.15, 0.085, 8, 18), o, 0, 0.42, 0.01, Math.PI / 2); put(J.tor, G.sph(0.085, 10, 8), o, 0.1, 0.42, -0.14);
     for (const s of [-1, 1]) put(J.tor, G.sph(0.105, 10, 8), cr, s * 0.235, 0.33, 0); fin(J.tor);
     // せなかの いとまき
@@ -21,7 +21,7 @@ export class Hero {
     for (let i = 0; i < 7; i++) put(J.bob, G.tor(0.138 + (i % 2) * 0.008, 0.028, 6, 20), i % 2 ? wh : col(0xf4efff, 0.2), -0.115 + i * 0.0385, 0, 0, 0, Math.PI / 2); fin(J.bob);
     // あたま（もくもく フード）
     J.head = grp(J.tor, 0, 0.44, 0); const H = 0.29; put(J.head, G.sph(H, 20, 16), cr, 0, 0.27, -0.03).scale.set(1.06, 1, 1.02);
-    put(J.head, G.sph(H * 0.86, 18, 14), sk, 0, 0.25, 0.075).scale.set(0.98, 0.82, 0.9); put(J.head, G.sph(H * 0.875, 18, 12, 0, 6.3, 1.75, 1.1), n2, 0, 0.255, 0.082).scale.set(1, 0.86, 0.92);
+    put(J.head, G.sph(H * 0.86, 18, 14), sk, 0, 0.25, 0.075).scale.set(0.98, 0.82, 0.9); put(J.head, G.tor(0.045, 0.011, 5, 12, Math.PI), dk, 0, 0.175, 0.296, 0.3, 0, Math.PI);   // にっこり くち
     for (const s of [-1, 1]) { const e = put(J.head, G.sph(0.062, 12, 10), dk, s * 0.098, 0.262, 0.298); e.scale.set(0.8, 1.25, 0.5); put(J.head, G.sph(0.02, 8, 6), col(0xffffff, 0.8), s * 0.098 + 0.018, 0.293, 0.327); put(J.head, G.box(0.1, 0.022, 0.03), dk, s * 0.1, 0.362, 0.305, 0, 0, s * 0.22); }
     [[0.13, 0.42, -0.04, 0.2], [-0.14, 0.41, -0.03, 0.19], [0, 0.49, -0.05, 0.19], [0.17, 0.27, -0.13, 0.19], [-0.17, 0.27, -0.13, 0.19], [0, 0.31, -0.2, 0.21], [0.02, 0.13, -0.17, 0.17]].forEach(([x, y, z, r]) => put(J.head, G.sph(r, 18, 14), cr, x, y, z)); { const g = fin(J.head).geometry, q = g.attributes.position, m = g.attributes.normal, k = g.attributes.color, a = new V3(), b = new V3(); for (let i = 0; i < q.count; i++) if (k.getZ(i) > 0.7) { a.set(q.getX(i), q.getY(i) - 0.27, q.getZ(i) + 0.05).normalize(); b.fromBufferAttribute(m, i).lerp(a, 0.62).normalize(); m.setXYZ(i, b.x, b.y, b.z); } }
     // うで・あし（ひだりは +x）

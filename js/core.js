@@ -2,15 +2,15 @@
 import * as THREE from 'three';
 export { THREE };
 export const V3 = THREE.Vector3;
-export const VERSION = 'v2026-12-22b';
+export const VERSION = 'v2026-12-22c';
 export const CFG = {
   R: 0.95, g: 23, gSwing: 27, fallMax: 46,
   reel: 17, clear: 5.5, minRope: 9, drive: 13, vSwing: 36, vMax: 48,
   autoDeg: 55, okDeg: [20, 54],
   rel: { up: 4.5, fwd: 3 }, best: { up: 10.5, fwd: 8 },
-  steer: 1.9, bendSide: 1.15, bendAuto: 0.3, dragPx: 80,
+  pace: 0.74, steer: 1.2, bendSide: 0.64, bendAuto: 0.15, dragPx: 80,
   runV: 15, jump: 17, wallV: 24, tramp: 43,
-  zipV: 64, zipT: 1.3,
+  zipV: 54, zipT: 1.3,
   bgmVol: 0.42,
 };
 export const lerp = (a, b, k) => a + (b - a) * k;

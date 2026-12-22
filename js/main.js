@@ -34,7 +34,7 @@ function camera(dt) {
   const cp = Math.cos(C.pitch), tx = P.pos.x, ty = P.pos.y + 1.5, tz = P.pos.z; v1.set(-Math.sin(C.yaw) * cp, Math.sin(C.pitch), -Math.cos(C.yaw) * cp); v2.set(tx, ty, tz); const free = City.ray3(v2, v1, C.dist + 0.8) - 0.8; C.hit = Math.min(C.hit ?? 99, 99); C.hit += (Math.max(1.6, Math.min(free, C.dist)) - C.hit) * (free < C.hit ? 1 : damp(5, dt)); const dd = Math.min(C.dist, C.hit);
   cam.position.copy(v2).addScaledVector(v1, dd); cam.position.y = Math.max(1.1, cam.position.y); if (shake > 0) { shake = Math.max(0, shake - dt * 1.8); const q = shake * shake * 0.5; cam.position.x += rand(-q, q); cam.position.y += rand(-q, q); cam.position.z += rand(-q, q); }
   v3.set(Math.sin(C.yaw) * cp, -Math.sin(C.pitch), Math.cos(C.yaw) * cp); v2.addScaledVector(v3, 9); v2.y += portrait ? 0.9 : 0.6; const rl = clamp(-P.turn * 0.07 + (P.state === 'swing' ? -P.side * 0.05 : 0), -0.2, 0.2); C.roll += (rl - C.roll) * damp(4, dt); cam.up.copy(UP).applyAxisAngle(v3, -C.roll);
-  kick *= Math.exp(-dt * 2.4); const fv = base + smooth(18, 60, sp) * 17 + kick; C.fov = C.snap ? fv : C.fov + (fv - C.fov) * damp(6, dt); cam.fov = C.fov; cam.lookAt(v2); cam.updateProjectionMatrix(); C.snap = false;
+  kick *= Math.exp(-dt * 2.4); const fv = base + smooth(18, 60, sp) * 11 + kick; C.fov = C.snap ? fv : C.fov + (fv - C.fov) * damp(6, dt); cam.fov = C.fov; cam.lookAt(v2); cam.updateProjectionMatrix(); C.snap = false;
 }
 
 /* ---------- しゅじんこう ---------- */
@@ -128,9 +128,9 @@ let lastMode = ['free', { mood: 'sunset' }];
 const fmt = t => t >= 60 ? `${Math.floor(t / 60)}ふん ${String(Math.floor(t % 60)).padStart(2, '0')}びょう` : `${t.toFixed(1)}びょう`;
 function result() {
   const race = T.mode === 'race', n = T.list.length, t = T.t, key = race ? 'r' + course : 'chase'; let st;
-  if (race) { const q = T.hit / n; st = q >= 0.8 && t <= T.par ? 3 : q >= 0.6 ? 2 : 1; } else st = t <= 100 ? 3 : t <= 170 ? 2 : 1;
+  if (race) { const q = T.hit / n; st = q >= 0.75 && t <= T.par ? 3 : q >= 0.6 ? 2 : 1; } else st = t <= 135 ? 3 : t <= 230 ? 2 : 1;
   const b = best[key] || { s: 0, t: 1e9 }, nw = st > b.s || (st === b.s && t < b.t); if (nw) { best[key] = { s: st, t: +t.toFixed(1) }; store.set('best', best); }
-  $('rT').textContent = race ? MD.COURSES[course].name : 'ドローンを つかまえた！'; $('rBig').textContent = fmt(t); $('rNew').hidden = !nw; $('rList').innerHTML = (race ? `<div><dt>くぐった わっか</dt><dd>${T.hit} / ${n}</dd></div><div><dt>ほし 3つの めやす</dt><dd>${T.par}びょう</dd></div>` : `<div><dt>つかまえた かず</dt><dd>${T.caught}</dd></div><div><dt>ほし 3つの めやす</dt><dd>1ふん 40びょう</dd></div>`) + `<div><dt>あつめた いとだま</dt><dd>${T.coins}</dd></div>`;
+  $('rT').textContent = race ? MD.COURSES[course].name : 'ドローンを つかまえた！'; $('rBig').textContent = fmt(t); $('rNew').hidden = !nw; $('rList').innerHTML = (race ? `<div><dt>くぐった わっか</dt><dd>${T.hit} / ${n}</dd></div><div><dt>ほし 3つの めやす</dt><dd>${T.par}びょう</dd></div>` : `<div><dt>つかまえた かず</dt><dd>${T.caught}</dd></div><div><dt>ほし 3つの めやす</dt><dd>2ふん 15びょう</dd></div>`) + `<div><dt>あつめた いとだま</dt><dd>${T.coins}</dd></div>`;
   const s = [...$('rStars').children]; s.forEach(e => e.classList.remove('on')); for (let i = 0; i < st; i++) setTimeout(() => { s[i].classList.add('on'); AU.play('star', i); }, 350 + i * 330);
   const nx = race && course < 2; $('btnNext').textContent = nx ? 'つぎの コース' : 'ほかの あそび'; $('btnNext').onclick = () => { $('ovRes').hidden = true; fade(() => nx ? startMode('race', { course: course + 1 }) : toTitle()); }; $('ovRes').hidden = false; $('ovRes').classList.add('low'); $('hud').hidden = true;
 }
@@ -179,10 +179,10 @@ function hud(dt) {
 /* ---------- くりかえし ---------- */
 const fx = { th: 1, ray: 0, bloom: 0.4, blur: 0, flash: 0, flashCol: new THREE.Color(1, 1, 1), tint: new THREE.Color(1, 1, 1), sat: 1.1, sun: new THREE.Vector2() }; let logoT = 0;
 function step(dt) {
-  if (paused) return; if (slow > 0) { slow -= dt; dt *= 0.32; } time += dt; U.uTime.value = time; keySteer(dt);
-  if (state === 'play') { if (!cine) PL.sim(dt); MD.update(dt); if (P.state !== 'swing' && webNow && webNow.st !== 'free') { FX.freeWeb(webNow); webNow = null; } if (ended && (ended += dt) > 1.5 && !cine && ended < 90) startShow(); if (cine) stepShow(dt); if (ended) P.hold = ended < 1.2; }
+  if (paused) return; if (slow > 0) { slow -= dt; dt *= 0.32; } time += dt; U.uTime.value = time; const g = dt * CFG.pace; keySteer(dt);
+  if (state === 'play') { if (!cine) PL.sim(g); MD.update(g); if (T.on) T.t += dt - g; if (P.state !== 'swing' && webNow && webNow.st !== 'free') { FX.freeWeb(webNow); webNow = null; } if (ended && (ended += dt) > 1.5 && !cine && ended < 90) startShow(); if (cine) stepShow(dt); if (ended) P.hold = ended < 1.2; }
   else MD.update(dt);
-  if (cine) showView(dt); else { heroPose(dt); camera(dt); } City.update(time, dt); PL.fwd(vF); Sky.follow(P.pos, vF, portrait ? 85 : 105, shMap); const sp = state === 'play' && P.state !== 'sling' ? P.speed || 0 : 0; FX.update(dt, cam, P.vel, smooth(24, 58, sp) * 0.55, renderer.domElement.height); hud(dt);
+  if (cine) showView(dt); else { heroPose(state === 'play' ? g : dt); camera(dt); } City.update(time, dt); PL.fwd(vF); Sky.follow(P.pos, vF, portrait ? 85 : 105, shMap); const sp = state === 'play' && P.state !== 'sling' ? P.speed || 0 : 0; FX.update(dt, cam, P.vel, smooth(24, 58, sp) * 0.55, renderer.domElement.height); hud(dt);
   AU.mix(sp, paused ? 0.4 : 1, state === 'play' && (P.state === 'perch' || P.state === 'sling'));
 }
 function draw() {
