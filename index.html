@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#e8875a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="シュッとビョーン">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Dela+Gothic+One&display=swap">
-<link rel="stylesheet" href="style.css?v=1">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","core":"./js/core.js?v=1","city":"./js/city.js?v=1","sky":"./js/sky.js?v=1","hero":"./js/hero.js?v=1","fx":"./js/fx.js?v=1","player":"./js/player.js?v=1","modes":"./js/modes.js?v=1","audio":"./js/audio.js?v=1","post":"./js/post.js?v=1"}}</script>
+<link rel="stylesheet" href="style.css?v=2">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","core":"./js/core.js?v=2","city":"./js/city.js?v=2","sky":"./js/sky.js?v=2","hero":"./js/hero.js?v=2","fx":"./js/fx.js?v=2","player":"./js/player.js?v=2","modes":"./js/modes.js?v=2","audio":"./js/audio.js?v=2","post":"./js/post.js?v=2"}}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -34,6 +34,7 @@
   <div id="arrow"><svg viewBox="0 0 40 40"><path d="M20 3 35 33 20 26 5 33z"/></svg><span id="arrowT"></span></div>
   <div id="lock"><svg viewBox="0 0 100 100"><path d="M6 30V6h24M70 6h24v24M94 70v24H70M30 94H6V70" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg><b>いま！</b></div>
   <div id="hint"></div>
+  <div id="zones" aria-hidden="true"><b>◀ ひだり</b><b>まっすぐ</b><b>みぎ ▶</b></div>
   <div id="speed"><b id="spN">0</b>km/h</div>
   <button id="btnZip" aria-label="ビューン"><svg class="g" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle id="zipG" cx="50" cy="50" r="44" pathLength="100"/></svg><svg class="i"><use href="#i-zip"/></svg><span>ビューン</span></button>
 </div>
@@ -62,11 +63,11 @@
 <div id="ovHow" class="ov" hidden><div class="sheet"><h2>あそびかた</h2><div class="how">
   <div><svg viewBox="0 0 120 90"><path d="M0 0h22v90H0z" fill="#e8b48c"/><path d="M22 14 74 58" stroke="#fff" stroke-width="4"/><path d="M22 6v16M14 14h16" stroke="#fff" stroke-width="3"/><circle cx="78" cy="62" r="9" fill="#ff6a22"/><circle cx="96" cy="74" r="11" fill="none" stroke="#fff" stroke-width="3"/><circle cx="96" cy="74" r="5" fill="#fff"/></svg><p><b>おしつづける</b>いとが シュッと のびて、ブランコのように ゆれる。おしたままでも どんどん すすむ</p></div>
   <div><svg viewBox="0 0 120 90"><path d="M12 30C30 84 66 84 92 34" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 6"/><path d="M92 34 112 8M112 8 98 12M112 8 110 23" stroke="#ffd166" stroke-width="5" stroke-linecap="round"/><circle cx="90" cy="38" r="9" fill="#ff6a22"/></svg><p><b>はなす</b>まえに のぼっている ときに はなすと、ビョーン！と <ruby>高<rt>たか</rt></ruby>く とぶ</p></div>
-  <div><svg viewBox="0 0 120 90"><circle cx="60" cy="50" r="26" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/><circle cx="78" cy="50" r="12" fill="#fff"/><path d="M14 50 26 40v20zM106 50 94 40v20z" fill="#ffd166"/></svg><p><b>ゆびを <ruby>左右<rt>さゆう</rt></ruby>に うごかす</b>おしたまま うごかした ほうへ まがる</p></div>
+  <div><svg viewBox="0 0 120 90"><circle cx="60" cy="50" r="26" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/><circle cx="78" cy="50" r="12" fill="#fff"/><path d="M14 50 26 40v20zM106 50 94 40v20z" fill="#ffd166"/></svg><p><b>おす ばしょで まがる</b>ひだりを おすと ひだりへ、みぎを おすと みぎへ、まんなかは まっすぐ。おしたまま ゆびを うごかすと もっと まがる</p></div>
   <div><svg viewBox="0 0 120 90"><circle cx="60" cy="45" r="30" fill="#ff6a22" stroke="#fff" stroke-width="5"/><path d="m42 30 18 15-18 15zM62 30l18 15-18 15z" fill="#fff"/></svg><p><b>ビューン</b>いとだまを あつめて まるが いっぱいに なったら、ボタンで いっきに ダッシュ</p></div></div>
   <p class="keys">キーボード：スペースで いと・← → で まがる・X で ビューン・P で ひとやすみ</p><button class="big" id="btnHowX">とじる</button></div></div>
 <div id="load"><b>まちを つくっています…</b></div>
 <div id="ver"></div>
-<script type="module" src="js/main.js?v=1" onerror="document.getElementById('load').textContent='よみこめませんでした。もういちど ひらいてね'"></script>
+<script type="module" src="js/main.js?v=2" onerror="document.getElementById('load').textContent='よみこめませんでした。もういちど ひらいてね'"></script>
 </body>
 </html>

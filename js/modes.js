@@ -54,15 +54,15 @@ function setupRace(ci) {
   setCoins(co); T.idx = 0; T.hit = 0; T.len = L; T.par = c.gold;
 }
 // もくひょうへ すこし ひきよせる
-function home(p, dist, k, dt, on = true) {
+function home(p, dist, k, dt, on = true, side = k) {
   if (!on || (P.state !== 'air' && P.state !== 'swing')) return; const v = P.vel, tt = clamp(dist / Math.max(12, Math.hypot(v.x, v.z)), 0.15, 2), dx = p.x - P.pos.x, dy = p.y - P.pos.y, dz = p.z - P.pos.z, h = Math.hypot(dx, dz) || 1, fx = Math.sin(P.h), fz = Math.cos(P.h);
-  const wy = dy / tt + (P.state === 'air' && P.zip <= 0 ? 11 * tt : 0); v.y += clamp((wy - v.y) * 4, -k, k) * dt; const la = dx * -fz + dz * fx, lv = la / tt; v.x += -fz * clamp(lv * 3, -k * 0.6, k * 0.6) * dt; v.z += fx * clamp(lv * 3, -k * 0.6, k * 0.6) * dt;
+  const wy = dy / tt + (P.state === 'air' && P.zip <= 0 ? 11 * tt : 0); v.y += clamp((wy - v.y) * 4, -k, k) * dt; const la = dx * -fz + dz * fx, lv = la / tt; v.x += -fz * clamp(lv * 3, -side * 0.6, side * 0.6) * dt; v.z += fx * clamp(lv * 3, -side * 0.6, side * 0.6) * dt;
 }
 function stepRace(dt) {
   const r = T.list[T.idx]; if (!r) return; a.subVectors(P.pos, r.p); const s = a.dot(r.d), s0 = T.ps ?? s; T.ps = s; const lat = a.addScaledVector(r.d, -s).length();
-  if (s < 0 && s > -52 && lat < 30) home(r.p, -s, [9, 26, 60][P.assist >= 2 ? 2 : P.assist > 0 ? 1 : 0], dt, lat > r.r * 0.35);
+  if (s < 0 && s > -52 && lat < 30) { const lv = P.assist >= 2 ? 2 : P.assist > 0 ? 1 : 0, own = P.chose || Math.abs(P.steer) > 0.1; home(r.p, -s, [9, 16, 60][lv], dt, lat > r.r * 0.35, own && lv < 2 ? 0 : [0, 9, 60][lv]); }
   if (s0 < 0 && s >= 0 && lat < 60 || s > 24 && lat < 80 || (s >= 0 && s0 === s && lat < 60)) {
-    const ok = lat < r.r + 1; T.ps = undefined; if (ok) { T.hit++; P.gauge = Math.min(1, P.gauge + 0.12); rFlash.position.copy(r.p); rFlash.quaternion.setFromUnitVectors(new V3(0, 0, 1), r.d); rfT = 0; } ev(ok ? 'ring' : 'miss', { p: r.p, d: r.d, r: r.r, n: T.hit }); T.idx++;
+    const ok = lat < r.r + (P.assist >= 2 ? 1 : 2.5); T.ps = undefined; if (ok) { T.hit++; P.gauge = Math.min(1, P.gauge + 0.12); rFlash.position.copy(r.p); rFlash.quaternion.setFromUnitVectors(new V3(0, 0, 1), r.d); rfT = 0; } ev(ok ? 'ring' : 'miss', { p: r.p, d: r.d, r: r.r, n: T.hit }); T.idx++;
     if (T.idx >= T.list.length) finish();
   }
 }
@@ -114,7 +114,7 @@ export function update(dt) {
     if (D.on && !D.caught) { P.target = tgt.copy(D.p); if (guideT <= 0) { guideT = 0.25; P.guide = null; if (!losPt(D.p)) { for (let i = D.crumbs.length - 1; i >= 0; i--) if (losPt(D.crumbs[i])) { P.guide = D.crumbs[i]; break; } } } } else P.guide = null;
   }
   if (T.mode === 'free') {
-    let n = -1, bd = 1e9; golds.forEach((g, i) => { if (got.has(i)) return; const d = g.distanceTo(P.pos); if (d < bd) { bd = d; n = i; } }); T.near = n < 0 ? null : golds[n]; P.climb = 0; if (n >= 0) { const g = golds[n], hd = Math.hypot(g.x - P.pos.x, g.z - P.pos.z); if (hd < 130) P.climb = g.y + 9; if (P.assist > 0 && bd < 42 && (g.x - P.pos.x) * Math.sin(P.h) + (g.z - P.pos.z) * Math.cos(P.h) > 0) home(g, hd, P.assist >= 2 ? 46 : 18, dt); } if (n >= 0 && bd < 6.5) { got.add(n); drawGold(); P.gauge = 1; ev('gold', { p: golds[n], n: got.size }); } if (P.assist >= 2) P.target = T.near;
+    let n = -1, bd = 1e9; golds.forEach((g, i) => { if (got.has(i)) return; const d = g.distanceTo(P.pos); if (d < bd) { bd = d; n = i; } }); T.near = n < 0 ? null : golds[n]; P.climb = 0; if (n >= 0) { const g = golds[n], hd = Math.hypot(g.x - P.pos.x, g.z - P.pos.z); if (hd < 130) P.climb = g.y + 9; if (P.assist > 0 && (P.assist >= 2 || !(P.chose || Math.abs(P.steer) > 0.1)) && bd < 42 && (g.x - P.pos.x) * Math.sin(P.h) + (g.z - P.pos.z) * Math.cos(P.h) > 0) home(g, hd, P.assist >= 2 ? 46 : 10, dt); } if (n >= 0 && bd < 6.5) { got.add(n); drawGold(); P.gauge = 1; ev('gold', { p: golds[n], n: got.size }); } if (P.assist >= 2) P.target = T.near;
   }
 }
 export { drawGold };

@@ -5,20 +5,20 @@ const UP = new V3(0, 1, 0), t1 = new V3(), t2 = new V3();
 export const P = {
   pos: new V3(), vel: new V3(), h: 0, state: 'sling', hold: false, holdT: 0, steer: 0, side: 1, sideWant: 0,
   A: new V3(), Av: new V3(), L: 0, Lt: 0, st: 0, ang: 0, air: 0, refire: 0, wall: null, wallN: new V3(), wallT: 0, idle: 0, groundT: 0, zip: 0, combo: 0, gauge: 1,
-  start: STARTS[0], pull: 0, aim: 0, target: null, assist: 0.8, stopOk: false, maxH: 0, webT: 0, ev: () => {}, capture: null, turn: 0, guide: null,
+  start: STARTS[0], pull: 0, aim: 0, target: null, assist: 0.8, stopOk: false, maxH: 0, webT: 0, ev: () => {}, capture: null, turn: 0, guide: null, chose: 0, show: false,
 };
 export const fwd = (o = new V3()) => o.set(Math.sin(P.h), 0, Math.cos(P.h));
 export const right = (o = new V3()) => o.set(-Math.cos(P.h), 0, Math.sin(P.h));
 const hs = () => Math.hypot(P.vel.x, P.vel.z);
-export function toSling(i) { P.start = STARTS[i]; P.state = 'sling'; P.pos.copy(P.start.pos); P.vel.set(0, 0, 0); P.h = P.start.h; P.pull = P.aim = 0; P.hold = false; P.combo = 0; P.zip = 0; P.gauge = 1; P.steer = 0; P.air = 0; }
+export function toSling(i) { P.start = STARTS[i]; P.state = 'sling'; P.chose = 0; P.sideWant = 0; P.pos.copy(P.start.pos); P.vel.set(0, 0, 0); P.h = P.start.h; P.pull = P.aim = 0; P.hold = false; P.combo = 0; P.zip = 0; P.gauge = 1; P.steer = 0; P.air = 0; }
 export function launch(pw, aim = 0) { const k = clamp(pw, 0.45, 1); P.h = P.start.h + aim; fwd(P.vel).multiplyScalar(lerp(26, 50, k)); P.vel.y = lerp(12, 17, k); P.state = 'air'; P.air = 0; P.refire = 0; P.ev('launch', k); }
 
 const wantY = () => P.target ? clamp(P.target.y, 22, 190) : 30;            // めざす たかさ
 const lidY = () => Math.max(50, P.climb || 0, P.target ? P.target.y + 9 : 0); // くもが でる いちばん たかい ところ
 // いとを つける ばしょを さがす
-export function findAnchor(side) {
+export function findAnchor(side, only = false) {
   const p = P.pos; let best = null, bs = -1e9;
-  for (const s of [side, -side]) for (const yo of [0.3, 0.5, 0.72, 0.95, 1.25]) {
+  for (const s of only ? [side] : [side, -side]) for (const yo of [0.3, 0.5, 0.72, 0.95, 1.25]) {
     const a = P.h - s * yo, dx = Math.sin(a), dz = Math.cos(a), r = ray2(p.x, p.z, dx, dz, 62, p.y + 10); if (!r || r.t < 5) continue;
     const y = Math.min(r.c.y1 - 0.7, p.y + clamp(r.t * 0.95, 16, 40)); if (y < r.c.y0 || y > 185) continue;
     const f = r.t * Math.cos(yo), l = r.t * Math.sin(yo), sc = -Math.abs(f - 22) - Math.max(0, l - 14) * 0.6 - (y - p.y < 15 ? 9 : 0) - (s !== side ? 14 : 0);
@@ -27,13 +27,13 @@ export function findAnchor(side) {
   if (best && bs > -48) return best;
   if (p.y > lidY()) return null;                                    // たかい ところでは つかない（きゅうこうか）
   const u = lerp(30, 17, clamp((p.y - 25) / 27, 0, 1)); fwd(t1); right(t2);   // ビルが ない ときは くもが でる
-  return { p: new V3().copy(p).addScaledVector(t1, 21).addScaledVector(t2, side * 6).add(t2.set(0, u, 0)), side, cloud: true };
+  return { p: new V3().copy(p).addScaledVector(t1, 21).addScaledVector(t2, side * (only ? 11 : 6)).add(t2.set(0, u, 0)), side, cloud: true };
 }
 function shoot() {
   if (P.capture && P.capture()) { P.refire = 0.5; return; }
-  const side = P.sideWant || -P.side, a = findAnchor(side); if (!a) { P.refire = 0.12; return; }
-  P.side = a.side; P.Av.copy(a.p); fwd(t1); right(t2); const rel = a.p.clone().sub(P.pos), f = clamp(rel.dot(t1), 13, 27), r = clamp(rel.dot(t2), -30, 30);
-  P.A.copy(P.pos).addScaledVector(t1, f).addScaledVector(t2, r * 0.2); P.A.y = a.p.y; const L0 = P.A.distanceTo(P.pos);
+  const side = P.sideWant || -P.side, a = findAnchor(side, !!P.sideWant); if (!a) { P.refire = 0.12; return; }
+  P.side = a.side; P.chose = P.sideWant; P.Av.copy(a.p); fwd(t1); right(t2); const rel = a.p.clone().sub(P.pos), f = clamp(rel.dot(t1), 13, 27), r = clamp(rel.dot(t2), -30, 30);
+  P.A.copy(P.pos).addScaledVector(t1, f).addScaledVector(t2, P.chose ? a.side * clamp(Math.abs(r), 7, 11) : r * 0.2); P.A.y = a.p.y; const L0 = P.A.distanceTo(P.pos);
   const fl = Math.max(floorAt(P.pos.x, P.pos.z, P.pos.y), floorAt(P.A.x, P.A.z, P.pos.y)); P.L = L0; P.Lt = clamp(P.A.y - Math.max(fl + C.clear, wantY() - 17), C.minRope, Math.max(L0 + 16, 40));
   P.state = 'swing'; P.st = 0; P.webT++; P.ev('web', a);
 }
@@ -49,7 +49,7 @@ export function press(side = 0) {
 export function up() { if (!P.hold) return; P.hold = false; P.sideWant = 0; if (P.state === 'swing') release(true); }
 function jump() { P.state = 'air'; P.air = 0; P.vel.y = C.jump; const q = hs(); if (q < 13) fwd(t1), P.vel.x = t1.x * 13, P.vel.z = t1.z * 13; P.refire = 0.24; P.pos.y += 0.1; P.ev('jump'); }
 function kick() {   // かべを けって とおりへ もどる
-  const n = P.wallN, tx = -n.z, tz = n.x; fwd(t1); let s = Math.sign(t1.x * tx + t1.z * tz) || 1; if (P.target && Math.abs(t1.x * tx + t1.z * tz) < 0.5) s = Math.sign((P.target.x - P.pos.x) * tx + (P.target.z - P.pos.z) * tz) || s;
+  const n = P.wallN, tx = -n.z, tz = n.x; fwd(t1); let s = Math.sign(t1.x * tx + t1.z * tz) || 1; if (P.sideWant) { right(t2); s = (Math.sign(t2.x * tx + t2.z * tz) || 1) * P.sideWant; } else if (P.assist > 0 && P.target && Math.abs(t1.x * tx + t1.z * tz) < 0.5) s = Math.sign((P.target.x - P.pos.x) * tx + (P.target.z - P.pos.z) * tz) || s;
   P.vel.set(n.x * 13 + tx * s * 19, 14, n.z * 13 + tz * s * 19); P.h = Math.atan2(n.x * 0.45 + tx * s, n.z * 0.45 + tz * s); P.state = 'air'; P.air = 0; P.refire = 0.16; P.wallCd = 0.35; P.ev('kick');
 }
 export function zip() {
@@ -57,12 +57,17 @@ export function zip() {
 }
 function turn(a) { if (!a) return; P.h += a; const c = Math.cos(a), s = Math.sin(a), x = P.vel.x, z = P.vel.z; P.vel.x = x * c + z * s; P.vel.z = z * c - x * s; if (P.state === 'swing') { const dx = P.A.x - P.pos.x, dz = P.A.z - P.pos.z; P.A.x = P.pos.x + dx * c + dz * s; P.A.z = P.pos.z + dz * c - dx * s; } }
 function steering(h) {
-  let y = -P.steer * C.steer; const p = P.pos, edge = Math.max(Math.abs(p.x), Math.abs(p.z)); P.out = edge > 585;
+  const p = P.pos, edge = Math.max(Math.abs(p.x), Math.abs(p.z)); P.out = edge > 585;
+  // いとを だした ほうへ まがる（＋が ひだり）。side は −1 が ひだり
+  const want = P.hold ? P.sideWant : 0;
+  const bend = want ? -want * C.bendSide : P.state === 'swing' ? -(P.chose ? P.chose * C.bendSide : P.side * C.bendAuto) : P.state === 'air' && P.chose && P.air < 0.45 ? -P.chose * C.bendSide * 0.45 : 0;
+  const own = Math.max(Math.min(1, Math.abs(P.steer) * 1.6), want || (P.chose && (P.state === 'swing' || P.air < 0.45)) ? 1 : 0);   // じぶんで そうさ している つよさ
+  let y = -P.steer * C.steer + bend;
   if (P.out) y = clamp(angDiff(Math.atan2(-p.x, -p.z), P.h) * 3, -2.4, 2.4);
-  else if (P.guide || P.target) {
-    const g = P.guide || P.target, dx = g.x - p.x, dz = g.z - p.z; if (dx * dx + dz * dz > 25) { const d = angDiff(Math.atan2(dx, dz), P.h), w = P.assist >= 2 ? 1 : (1 - Math.min(1, Math.abs(P.steer) * 1.6)) * P.assist; y = (P.assist >= 2 ? y * 0.5 : y) + clamp(d * 3, -2.1, 2.1) * w; }
+  else if ((P.guide || P.target) && P.assist > 0) {
+    const g = P.guide || P.target, dx = g.x - p.x, dz = g.z - p.z; if (dx * dx + dz * dz > 25) { const d = angDiff(Math.atan2(dx, dz), P.h), auto = P.assist >= 2, w = auto ? 1 - own * 0.8 : (1 - own) * P.assist; y += clamp(d * 3, -2.1, 2.1) * w; }
   }
-  if (P.state !== 'wall' && Math.abs(P.steer) < 0.35 && !P.out && hs() > 8) {   // かべに ちかづいたら すこし よける
+  if (P.state !== 'wall' && own < 0.5 && !P.out && hs() > 8) {   // かべに ちかづいたら すこし よける
     let q = 0; for (const s of [-1, 1]) { const a = P.h - s * 0.42, r = ray2(p.x, p.z, Math.sin(a), Math.cos(a), 17, p.y + 1); if (r) q += s * (1 - r.t / 17); } if (!P.wallAt || Math.abs(q) > 0.05) y += q * 2.1;
   }
   P.turn += (y - P.turn) * damp(10, h); turn(P.turn * h);

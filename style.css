@@ -58,5 +58,10 @@ h2{font:400 27px/1.5 var(--d)}h3{font-size:17px;text-align:left;margin-top:4px}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#4a4a96,#e8706a 60%,#ffab66);color:#fff;font-size:20px;transition:opacity .5s}
 #ver{position:absolute;right:8px;top:calc(4px + var(--st));font-size:11px;font-weight:400;color:#fffb;pointer-events:none}
 @media(orientation:landscape){#title{flex-direction:row;align-items:center;gap:16px;padding:12px max(28px,env(safe-area-inset-right,0px)) 12px max(28px,env(safe-area-inset-left,0px))}#logo{font-size:min(11.500vw,25vh);align-self:flex-start;margin-top:5vh}#title nav{width:min(44vw,400px)}}
+#zones{position:absolute;left:0;right:0;bottom:calc(4px + var(--sb));display:flex;pointer-events:none;font-size:13px;text-shadow:0 1px 4px var(--ink)}
+#zones b{flex:37;text-align:center;opacity:.55;transition:opacity .15s,transform .15s}#zones b:nth-child(2){flex:26}#zones b.sel{opacity:1;transform:scale(1.3);color:#ffe08a}
+#hud.show>:not(#hint){display:none}#hud.show #hint{top:auto;bottom:8%}
+@media(orientation:portrait){#ovRes.low{place-items:end center;background:linear-gradient(#1b2a5700 30%,#1b2a5799 60%)}#ovRes.low .sheet{zoom:.86}}
+@media(orientation:landscape){#ovRes.low{justify-items:end;background:#1b2a5733}}
 @media(orientation:landscape) and (max-height:620px){#title nav{gap:7px}.go{min-height:58px}#hint{top:24%}}
 @media(prefers-reduced-motion:reduce){.pop{animation-timing-function:linear}#btnZip.full .i,#lock svg{animation:none}}
