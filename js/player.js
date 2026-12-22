@@ -33,7 +33,7 @@ function shoot() {
   if (P.capture && P.capture()) { P.refire = 0.5; return; }
   const side = P.sideWant || -P.side, a = findAnchor(side, !!P.sideWant); if (!a) { P.refire = 0.12; return; }
   P.side = a.side; P.chose = P.sideWant; P.Av.copy(a.p); fwd(t1); right(t2); const rel = a.p.clone().sub(P.pos), f = clamp(rel.dot(t1), 13, 27), r = clamp(rel.dot(t2), -30, 30);
-  P.A.copy(P.pos).addScaledVector(t1, f).addScaledVector(t2, P.chose ? a.side * clamp(Math.abs(r), 6, 9) : r * 0.2); P.A.y = a.p.y; const L0 = P.A.distanceTo(P.pos);
+  P.A.copy(P.pos).addScaledVector(t1, f).addScaledVector(t2, P.chose ? a.side * clamp(Math.abs(r), 6, 9) : 0); P.A.y = a.p.y; const L0 = P.A.distanceTo(P.pos);
   const fl = Math.max(floorAt(P.pos.x, P.pos.z, P.pos.y), floorAt(P.A.x, P.A.z, P.pos.y)); P.L = L0; P.Lt = clamp(P.A.y - Math.max(fl + C.clear, wantY() - 17), C.minRope, Math.max(L0 + 16, 40));
   P.state = 'swing'; P.st = 0; P.webT++; P.ev('web', a);
 }
@@ -63,6 +63,8 @@ function steering(h) {
   const bend = want ? -want * C.bendSide : P.state === 'swing' ? -(P.chose ? P.chose * C.bendSide : P.side * C.bendAuto) : P.state === 'air' && P.chose && P.air < 0.45 ? -P.chose * C.bendSide * 0.45 : 0;
   const own = Math.max(Math.min(1, Math.abs(P.steer) * 1.6), want || (P.chose && (P.state === 'swing' || P.air < 0.45)) ? 1 : 0);   // じぶんで そうさ している つよさ
   let y = -P.steer * C.steer + bend;
+  const picked = want || (P.state === 'swing' || P.air < 0.45 ? P.chose : 0);   // えらんだ ほうと ぎゃくには まがらない
+  if (picked < 0) y = Math.max(0, y); else if (picked > 0) y = Math.min(0, y);
   if (P.out) y = clamp(angDiff(Math.atan2(-p.x, -p.z), P.h) * 3, -2.4, 2.4);
   else if ((P.guide || P.target) && P.assist > 0) {
     const g = P.guide || P.target, dx = g.x - p.x, dz = g.z - p.z; if (dx * dx + dz * dz > 25) { const d = angDiff(Math.atan2(dx, dz), P.h), auto = P.assist >= 2, w = auto ? 1 - own * 0.8 : (1 - own) * P.assist; y += clamp(d * 3, -2.1, 2.1) * w; }

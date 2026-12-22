@@ -99,7 +99,7 @@ export function capture(touch) {
 export const T = { mode: '', on: false, t: 0, coins: 0, list: [], idx: 0, hit: 0, caught: 0, goal: 5, next: 0, target: null, course: 0 };
 export function build() { buildCoins(); buildGold(); buildRings(); buildDrone(); drawGold(); }
 export function start(mode, o = {}) {
-  Object.assign(T, { mode, on: false, t: 0, coins: 0, idx: 0, hit: 0, caught: 0, next: 1.5, coinT: -9, ps: undefined, course: o.course || 0, done: false, list: [] }); D.on = false; D.caught = 0; dr.visible = false; guideT = 0; P.guide = P.target = null; P.climb = 0; P.capture = mode === 'chase' ? () => capture() : null; P.stopOk = mode === 'free';
+  Object.assign(T, { mode, on: false, t: 0, coins: 0, idx: 0, hit: 0, caught: 0, next: 1.5, coinT: -9, ps: undefined, course: o.course || 0, done: false, list: [], lock: -1, near: null }); D.on = false; D.caught = 0; dr.visible = false; guideT = 0; P.guide = P.target = null; P.climb = 0; P.capture = mode === 'chase' ? () => capture() : null; P.stopOk = mode === 'free';
   if (mode === 'race') setupRace(T.course); else setCoins(mode === 'title' ? [] : cityCoins()); drawGold();
 }
 export function begin() { T.on = true; T.t = 0; }
@@ -114,7 +114,10 @@ export function update(dt) {
     if (D.on && !D.caught) { P.target = tgt.copy(D.p); if (guideT <= 0) { guideT = 0.25; P.guide = null; if (!losPt(D.p)) { for (let i = D.crumbs.length - 1; i >= 0; i--) if (losPt(D.crumbs[i])) { P.guide = D.crumbs[i]; break; } } } } else P.guide = null;
   }
   if (T.mode === 'free') {
-    let n = -1, bd = 1e9; golds.forEach((g, i) => { if (got.has(i)) return; const d = g.distanceTo(P.pos); if (d < bd) { bd = d; n = i; } }); T.near = n < 0 ? null : golds[n]; P.climb = 0; if (n >= 0) { const g = golds[n], hd = Math.hypot(g.x - P.pos.x, g.z - P.pos.z); if (hd < 130) P.climb = g.y + 9; if (P.assist > 0 && (P.assist >= 2 || !(P.chose || Math.abs(P.steer) > 0.1)) && bd < 42 && (g.x - P.pos.x) * Math.sin(P.h) + (g.z - P.pos.z) * Math.cos(P.h) > 0) home(g, hd, P.assist >= 2 ? 46 : 10, dt); } if (n >= 0 && bd < 6.5) { got.add(n); drawGold(); P.gauge = 1; ev('gold', { p: golds[n], n: got.size }); } if (P.assist >= 2) P.target = T.near;
+    golds.forEach((g, i) => { if (!got.has(i) && g.distanceTo(P.pos) < (P.assist >= 2 ? 7 : 12)) { got.add(i); drawGold(); P.gauge = 1; ev('gold', { p: g, n: got.size }); } });
+    let n = T.lock ?? -1; if (n < 0 || got.has(n)) { let md = 1e9; n = -1; golds.forEach((g, i) => { const d = g.distanceTo(P.pos); if (!got.has(i) && d < md) { md = d; n = i; } }); T.lock = n; }
+    const bd = n < 0 ? 1e9 : golds[n].distanceTo(P.pos); T.near = n < 0 ? null : golds[n]; P.climb = 0; if (n >= 0) { const g = golds[n], hd = Math.hypot(g.x - P.pos.x, g.z - P.pos.z); if (hd < 130) P.climb = g.y + 9; if (bd < 70 && (g.x - P.pos.x) * Math.sin(P.h) + (g.z - P.pos.z) * Math.cos(P.h) > 0) {   // たかさは じぶんで かえられないので よせる。よこは じぶんで
+      const auto = P.assist >= 2, free = auto || !(P.chose || Math.abs(P.steer) > 0.1); home(g, hd, auto ? 46 : 30, dt, true, auto ? 46 : free && P.assist > 0 ? 10 : 0); } } if (P.assist >= 2) P.target = T.near;
   }
 }
 export { drawGold };
