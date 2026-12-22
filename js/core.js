@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export { THREE };
 export const V3 = THREE.Vector3;
-export const VERSION = 'v2026-12-22f';
+export const VERSION = 'v2026-12-22g';
 export const CFG = {
   R: 0.95, g: 23, gSwing: 27, fallMax: 46,
   reel: 17, clear: 5.5, minRope: 9, drive: 13, vSwing: 36, vMax: 48,

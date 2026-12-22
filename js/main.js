@@ -167,7 +167,7 @@ $('btnZip').addEventListener('pointerdown', e => { e.stopPropagation(); AU.init(
 let hudT = 0, wasFull = true; const o1 = {};
 function hud(dt) {
   if (cardT > 0 && (cardT -= dt) <= 0) $('card').classList.remove('on'); if (state !== 'play' || cine) return; hudT -= dt; if (hudT <= 0) {
-    hudT = 0.08; $('spN').textContent = Math.round((P.state === 'sling' ? 0 : P.speed || 0) * 3.6); const g = Math.floor(P.gauge * 100); $('zipG').style.strokeDasharray = `${g} 100`; const full = P.gauge >= 0.999; $('btnZip').classList.toggle('full', full); if (full && !wasFull) AU.play('ready'); wasFull = full;
+    hudT = 0.08; $('spN').textContent = Math.round((P.state === 'sling' ? 0 : P.speed || 0) * 3.6); const g = Math.floor(P.gauge * 100); $('zipG').style.strokeDasharray = `${g} 100`; const full = P.gauge >= 0.999; $('btnZip').classList.toggle('full', full); wasFull = full;
     if (T.mode === 'free') { $('infoN').textContent = MD.got.size; $('infoS').textContent = '/ ' + City.golds.length; } if (T.mode === 'race') { $('infoN').textContent = T.hit; $('infoS').textContent = '/ ' + T.list.length; } if (T.mode === 'chase') { $('infoN').textContent = T.caught; $('infoS').textContent = '/ ' + T.goal; } $('time').textContent = T.t.toFixed(1);
   }
   // やじるし
