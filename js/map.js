@@ -1,21 +1,20 @@
-// うえから みた ちず（むいている ほうが いつも うえ）
+// うえから みた ちず（ちずは まわさない。じぶんの やじるしだけ まわる）
 import { clamp, damp, angDiff } from 'core';
 import { cols, golds, isWater, LAND } from 'city';
 import { P } from 'player';
 import { T, D, got, COURSES, coursePath } from 'modes';
-const K = 0.6, SZ = Math.round(LAND * 2 * K); let base = null, range = 300, ang = 0, path = null, pathC = -1;
+const K = 0.6, SZ = Math.round(LAND * 2 * K); let base = null, range = 300, path = null, pathC = -1;
 function build() {
   base = document.createElement('canvas'); base.width = base.height = SZ; const c = base.getContext('2d'); c.fillStyle = '#e9dcc0'; c.fillRect(0, 0, SZ, SZ);
   c.fillStyle = '#5fb4dc'; for (let x = -LAND; x < LAND; x += 5) for (let z = -LAND; z < LAND; z += 5) if (isWater(x + 2, z + 2)) c.fillRect((x + LAND) * K, (z + LAND) * K, 5 * K + 0.6, 5 * K + 0.6);
   for (const b of cols) { const w = b.x1 - b.x0, d = b.z1 - b.z0; if (b.y1 < 6 || w < 5 || d < 5) continue; const k = clamp(b.y1 / 110, 0, 1); c.fillStyle = `rgb(${Math.round(158 - 70 * k)},${Math.round(160 - 66 * k)},${Math.round(186 - 46 * k)})`; c.fillRect((b.x0 + LAND) * K, (b.z0 + LAND) * K, w * K, d * K); }
 }
-/* full：まち ぜんぶ（むきは 90ど きざみ）。goal：つぎの もくひょう */
+/* full：まち ぜんぶ。goal：つぎの もくひょう */
 export function draw(cv, goal, dt, time, full = false) {
   if (!base) build(); const dpr = Math.min(devicePixelRatio || 1, 2), css = cv.clientWidth || 120, px = Math.round(css * dpr); if (cv.width !== px) cv.width = cv.height = px;
   const c = cv.getContext('2d'), R = css / 2, dist = goal ? Math.hypot(goal.x - P.pos.x, goal.z - P.pos.z) : 200;
-  if (P.state === 'sling') ang = P.h;
-  if (!full) { range += (clamp(dist * 1.25, 190, 460) - range) * damp(dt > 1 ? 99 : 1.5, dt); ang += angDiff(P.h, ang) * damp(9, dt); }
-  const s = full ? R / (LAND + 14) : R / range, h = full ? Math.round(P.h / (Math.PI / 2)) * Math.PI / 2 : ang, cx = full ? 0 : P.pos.x, cz = full ? 0 : P.pos.z, co = Math.cos(h), si = Math.sin(h), m = full ? 1.5 : 1;
+  if (!full) { range += (clamp(dist * 1.25, 190, 460) - range) * damp(dt > 1 ? 99 : 1.5, dt); }
+  const s = full ? R / (LAND + 14) : R / range, h = Math.PI, cx = full ? 0 : P.pos.x, cz = full ? 0 : P.pos.z, co = Math.cos(h), si = Math.sin(h), m = full ? 1.5 : 1;
   const at = (x, z) => { x -= cx; z -= cz; return [R + (-x * co + z * si) * s, R - (x * si + z * co) * s]; };
   const dot = (x, y, r, f, st, w = 2) => { c.beginPath(); c.arc(x, y, r, 0, 6.3); if (st) { c.lineWidth = w * 2; c.strokeStyle = st; c.stroke(); } c.fillStyle = f; c.fill(); };
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#5fb4dc'; c.fillRect(0, 0, css, css);
