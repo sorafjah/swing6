@@ -85,7 +85,7 @@ function clearShow() { cine = null; $('hud').classList.remove('show'); }
 const proj = (p, o = {}) => { v3.copy(p).project(cam); o.x = (v3.x * 0.5 + 0.5) * W; o.y = (0.5 - v3.y * 0.5) * H; o.back = v3.z > 1; return o; };
 function pop(t, cls = '', p = P.pos, dx = 0, dy = -90) { const o = proj(p), e = document.createElement('div'); e.className = 'pop ' + cls; e.textContent = t; const m = cls.includes('big') ? Math.min(W * 0.4, 180) : 60; e.style.cssText = `left:${clamp(o.back ? W / 2 : o.x + dx, m, W - m)}px;top:${clamp(o.back ? H / 2 : o.y + dy, 120, H - 160)}px;--r:${rand(-9, 9)}deg`; if (cls.includes('big')) $('pops').querySelectorAll('.big,.y').forEach(x => x.remove()); $('pops').appendChild(e); const hw = e.offsetWidth / 2 + 8; e.style.left = clamp(o.back ? W / 2 : o.x + dx, Math.min(hw, W / 2), Math.max(W - hw, W / 2)) + 'px'; setTimeout(() => e.remove(), 1050); while ($('pops').children.length > 5) $('pops').firstChild.remove(); }
 const OR = [2.4, 1.0, 0.25], WH = [1.6, 1.6, 1.7], YE = [2.4, 1.7, 0.4], TL = [0.3, 1.9, 1.7];
-let hintS = '', tut = store.get('tut', 0);
+let hintS = '', tut = store.get('tut', 0), slid = store.get('slid', 0);
 const hint = (h, k = h) => { if (hintS === k) return; hintS = k; $('hint').classList.toggle('on', !!h); if (h) $('hint').innerHTML = h; };
 P.ev = (n, a) => {
   const play = state === 'play'; switch (n) {
@@ -143,17 +143,21 @@ function drawSet() { document.querySelectorAll('.seg').forEach(g => { const v = 
 /* ---------- そうさ ---------- */
 let pid = null, sx = 0, sy = 0; const pad = $('pad'), stick = $('stick'), keys = {};
 const canPlay = () => state === 'play' && !paused && !ended;
-pad.addEventListener('pointerdown', e => { AU.init(); if (cine && cine.t > 1.4) { endShow(); return; } if (!canPlay() || pid !== null) return; pid = e.pointerId; sx = e.clientX; sy = e.clientY; try { pad.setPointerCapture(pid); } catch (x) {} if (P.state === 'sling') return; stick.style.left = sx + 'px'; stick.style.top = sy + 'px'; stick.firstChild.style.transform = ''; stick.classList.add('on'); PL.press(sx < W / 3 ? -1 : sx > W * 2 / 3 ? 1 : 0); zone(P.sideWant); });
-pad.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (P.state === 'sling') { const o = P.pull; P.pull = clamp(dy / Math.min(230, H * 0.26), 0, 1); P.aim = clamp(dx / 260, -0.5, 0.5); if (Math.floor(o * 9) !== Math.floor(P.pull * 9)) AU.play('pull', P.pull); return; } // たての うごきや すこしの ずれでは まがらない
-  const k = Math.abs(dy) > Math.abs(dx) * 1.2 ? 0 : Math.sign(dx) * clamp((Math.abs(dx) - 28) / CFG.dragPx, 0, 1); P.steer = k; stick.firstChild.style.transform = `translateX(${k * 48}px)`; });
-const zone = s => document.querySelectorAll('#zones b').forEach((b, i) => b.classList.toggle('sel', s !== null && i === s + 1));
-const endP = e => { if (e && e.pointerId !== pid) return; pid = null; zone(null); stick.classList.remove('on'); P.steer = 0; if (!canPlay()) { P.hold = false; return; } if (P.state === 'sling') { PL.launch(Math.max(P.pull, 0.45), P.aim); return; } PL.up(); };
+pad.addEventListener('pointerdown', e => { AU.init(); if (cine && cine.t > 1.4) { endShow(); return; } if (!canPlay() || pid !== null) return; pid = e.pointerId; sx = e.clientX; sy = e.clientY; try { pad.setPointerCapture(pid); } catch (x) {} stick.classList.add('on'); if (P.state !== 'sling') PL.press(0); });
+const knob = (x, y) => stick.firstChild.style.transform = `translate(${x}px, ${y}px)`;
+pad.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (P.state === 'sling') { const o = P.pull, room = clamp(H - sy - 12, 50, Math.min(230, H * 0.26)); P.pull = clamp(dy / room, 0, 1); P.aim = clamp(dx / 260, -0.5, 0.5); knob(clamp(dx, -40, 40), P.pull * 40); if (Math.floor(o * 9) !== Math.floor(P.pull * 9)) AU.play('pull', P.pull); return; }
+  // よこに ずらした ほうへ まがる（いとも そちらの てに かわる）
+  const ax = Math.abs(dx); let side = P.sideWant; if (ax > 30 && ax > Math.abs(dy) * 0.6) side = Math.sign(dx); else if (ax < 14) side = 0; else if (side) side = Math.sign(dx);
+  if (side !== P.sideWant) { PL.aim(side); if (side && !slid) store.set('slid', slid = 1); }
+  P.steer = side * clamp((ax - 14) / 70, 0, 1); knob(clamp(dx, -46, 46), 0); });
+const endP = e => { if (e && e.pointerId !== pid) return; pid = null; stick.classList.remove('on'); knob(0, 0); P.steer = 0; if (!canPlay()) { P.hold = false; return; } if (P.state === 'sling') { PL.launch(Math.max(P.pull, 0.45), P.aim); return; } PL.up(); };
 pad.addEventListener('pointerup', endP); pad.addEventListener('pointercancel', endP); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!e.target.closest('.ov')) e.preventDefault(); }, { passive: false }); let lt = 0; document.addEventListener('touchend', e => { const n = Date.now(); if (n - lt < 320 && !e.target.closest('button')) e.preventDefault(); lt = n; }, { passive: false });
 addEventListener('keydown', e => { if (e.repeat) { if (e.code === 'Space' && canPlay()) e.preventDefault(); return; } if (cine && cine.t > 1.4 && e.code === 'Space') { e.preventDefault(); endShow(); return; } if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play' && !ended) pause(!paused); return; } if (!canPlay()) return; keys[e.code] = 1; AU.init(); if (e.code === 'Space') { e.preventDefault(); if (P.state !== 'sling') PL.press(0); } if (e.code === 'KeyX') PL.zip(); });
 addEventListener('keyup', e => { const w = keys[e.code]; keys[e.code] = 0; if (!canPlay()) return; if (e.code === 'Space' && w) P.state === 'sling' ? PL.launch(Math.max(0.5, P.pull)) : PL.up(); });
 function keySteer(dt) { if (pid !== null) return; const l = keys.ArrowLeft || keys.KeyA, r = keys.ArrowRight || keys.KeyD; const k = (r ? 1 : 0) - (l ? 1 : 0); P.steer += (k - P.steer) * damp(9, dt); if (P.state === 'sling' && keys.Space) P.pull = Math.min(1, P.pull + dt * 1.1); }
 const tap = (id, f) => $(id).addEventListener('click', () => { AU.init(); AU.play('tick'); f(); });
-function pause(v) { if (state !== 'play' || ended) return; paused = v; $('ovPause').hidden = !v; if (v) { pid = null; P.hold = false; P.steer = 0; stick.classList.remove('on'); } }
+function pause(v) { if (state !== 'play' || ended) return; paused = v; $('ovPause').hidden = !v; if (v) { pid = null; P.hold = false; P.steer = 0; stick.classList.remove('on'); stick.firstChild.style.transform = ''; } }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { AU.init(); AU.play('tick'); const g = b.dataset.go; if (g === 'chase') fade(() => startMode('chase')); else $(g === 'race' ? 'ovRace' : 'ovFree').hidden = false; }));
 $('courses').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; AU.play('tick'); $('ovRace').hidden = true; fade(() => startMode('race', { course: +b.dataset.c })); });
 $('moods').addEventListener('click', e => { const b = e.target.closest('[data-mood]'); if (!b) return; AU.play('tick'); $('ovFree').hidden = true; fade(() => startMode('free', { mood: b.dataset.mood })); });
@@ -166,6 +170,7 @@ $('btnZip').addEventListener('pointerdown', e => { e.stopPropagation(); AU.init(
 /* ---------- がめんの ひょうじ ---------- */
 let hudT = 0, wasFull = true; const o1 = {};
 function hud(dt) {
+  stick.classList.toggle('show', state === 'play' && !cine && !paused);
   if (cardT > 0 && (cardT -= dt) <= 0) $('card').classList.remove('on'); if (state !== 'play' || cine) return; hudT -= dt; if (hudT <= 0) {
     hudT = 0.08; $('spN').textContent = Math.round((P.state === 'sling' ? 0 : P.speed || 0) * 3.6); const g = Math.floor(P.gauge * 100); $('zipG').style.strokeDasharray = `${g} 100`; const full = P.gauge >= 0.999; $('btnZip').classList.toggle('full', full); wasFull = full;
     if (T.mode === 'free') { $('infoN').textContent = MD.got.size; $('infoS').textContent = '/ ' + City.golds.length; } if (T.mode === 'race') { $('infoN').textContent = T.hit; $('infoS').textContent = '/ ' + T.list.length; } if (T.mode === 'chase') { $('infoN').textContent = T.caught; $('infoS').textContent = '/ ' + T.goal; } $('time').textContent = T.t.toFixed(1);
@@ -175,7 +180,7 @@ function hud(dt) {
       if (Math.abs(b) > (off ? 0.3 : 9)) { x = b > 0 ? m : W - m; y = H * 0.45; r = b > 0 ? -90 : 90; } else if (off) { x = W / 2; y = 130; r = 0; } ar.style.transform = `translate(${x}px,${y}px)`; ar.firstChild.style.transform = `rotate(${r}deg)`; $('arrowT').textContent = Math.round(d) + 'm'; } } ar.classList.toggle('on', show);
   const lk = $('lock'); if (rch) { proj(D.p, o1); lk.style.transform = `translate(${o1.x}px,${o1.y}px)`; } lk.classList.toggle('on', rch);
   // はじめての ひとへの ヒント
-  if (T.on && tut < 3) { if (P.webT < 1 || (P.state !== 'swing' && !P.hold)) hint('<b>ひだり</b>か <b>みぎ</b>を おして<br>いとを シュッ！', 'a'); else if (P.state === 'swing' && P.ang > 14 && P.ang < 54 && P.vel.y > 0) hint('いま <b>はなす！</b>', 'c'); else hint('のぼる ときに はなそう', 'b'); } else if (T.on && P.state === 'perch') hint('おすと ジャンプ！', 'p'); else if (P.state !== 'sling') hint('');
+  if (T.on && tut < 3) { if (P.webT < 1 || (P.state !== 'swing' && !P.hold)) hint('<b>まる</b>を おして<br>いとを シュッ！', 'a'); else if (P.state === 'swing' && P.ang > 14 && P.ang < 54 && P.vel.y > 0) hint('いま <b>はなす！</b>', 'c'); else if (!slid && tut > 0) hint('おしたまま <b>よこに ずらす</b>と<br>まがる', 's'); else hint('のぼる ときに はなそう', 'b'); } else if (T.on && P.state === 'perch') hint('おすと ジャンプ！', 'p'); else if (P.state !== 'sling') hint('');
 }
 
 /* ---------- くりかえし ---------- */

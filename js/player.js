@@ -46,6 +46,7 @@ export function press(side = 0) {
   P.hold = true; P.holdT = 0; P.sideWant = side; P.idle = 0;
   if (P.state === 'air') shoot(); else if (P.state === 'run' || P.state === 'perch') jump(); else if (P.state === 'wall') kick();
 }
+export function aim(s) { if (P.hold) P.sideWant = s; }   // おしたまま むきを かえる
 export function up() { if (!P.hold) return; P.hold = false; P.sideWant = 0; if (P.state === 'swing') release(true); }
 function jump() { P.state = 'air'; P.air = 0; P.vel.y = C.jump; const q = hs(); if (q < 13) fwd(t1), P.vel.x = t1.x * 13, P.vel.z = t1.z * 13; P.refire = 0.24; P.pos.y += 0.1; P.ev('jump'); }
 function kick() {   // かべを けって とおりへ もどる
@@ -104,6 +105,7 @@ export function step(h) {
     P.air += h; if (P.zip > 0) { v.y += (-v.y * 1.6 + (p.y < 12 ? 9 : 1)) * h; } else { v.y = Math.max(-C.fallMax, v.y - C.g * h * (P.hold && v.y < 0 ? 0.75 : 1)); const q = hs(); if (q > C.vMax) { const k = 1 - 0.7 * h; v.x *= k; v.z *= k; } }
     P.refire -= h; if (P.hold && P.refire <= 0 && (v.y < 5 || P.air > 0.8) && (P.first || p.y < wantY() + 9 || p.y < (P.climb || 0))) shoot();
   } else if (P.state === 'swing') {
+    if (P.hold && P.sideWant !== P.chose && P.st > 0.2) shoot();   // いとを つけかえる
     P.st += h; v.y -= C.gSwing * h; if (P.L > P.Lt) P.L = Math.max(P.Lt, P.L - C.reel * h); else P.L = Math.min(P.Lt, P.L + 13 * h);
     t1.subVectors(p, P.A); const d = t1.length(); t1.divideScalar(d); fwd(t2);
     t2.addScaledVector(t1, -t2.dot(t1)); if (t2.lengthSq() > 1e-4) t2.normalize(); const sp = v.length(); if (sp < C.vSwing) v.addScaledVector(t2, C.drive * h * (t2.y > -0.1 && sp < 16 ? 1.9 : 1)); else if (sp > C.vMax + 6 && P.zip <= 0) v.multiplyScalar(1 - 0.8 * h);
