@@ -20,11 +20,13 @@ function stepCoins(dt) {
   } if (up) cm.instanceMatrix.needsUpdate = true;
 }
 /* ---------- 金の クモ ---------- */
-let gm, gp; export const got = new Set();
+let gm, gp, beam; export const got = new Set();
 function buildGold() {
   const g = new THREE.Group(), y = col(0xffb91c, 0.55), y2 = col(0xffe08a, 0.8), k = col(0x3a2208); put(g, G.sph(0.9, 14, 10), y, 0, 0, -0.3).scale.set(1, 0.9, 1.1); put(g, G.sph(0.6, 14, 10), y2, 0, 0.1, 0.85); for (const s of [-1, 1]) { put(g, G.sph(0.13, 8, 6), k, s * 0.24, 0.24, 1.36); for (let i = 0; i < 4; i++) { const an = (i - 1.5) * 0.5, m = put(g, G.cap(0.1, 0.9, 3, 6), y, s * 1.15, 0.35, 0.25 + (1.5 - i) * 0.34); m.rotation.set(0, s * an, s * 1.0); const n = put(g, G.cap(0.08, 0.8, 3, 6), y2, s * 1.85, 0.25, 0.25 + (1.5 - i) * 0.62); n.rotation.set(0, 0, s * -0.5); } }
   gm = new THREE.InstancedMesh(bake(g), modelMat({ rim: 1, vert: 'float ca=uTime*1.6; transformed.xz=mat2(cos(ca),-sin(ca),sin(ca),cos(ca))*transformed.xz; transformed.y+=sin(uTime*2.2)*0.3;' }), golds.length); gm.frustumCulled = false; group.add(gm);
   gp = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.5, 1.5, 1, 14, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: U, vertexShader: 'varying float vy; varying float vd; varying vec3 n; varying vec3 e; void main(){ vy=uv.y; vec4 w=instanceMatrix*vec4(position,1.0); n=normal; e=normalize(cameraPosition-w.xyz); vd=length(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: 'varying float vy,vd; varying vec3 n; varying vec3 e; uniform float uTime; void main(){ float a=pow(clamp(1.0-vy,0.0,1.0),1.4)*pow(abs(dot(normalize(vec3(n.x,0.,n.z)),normalize(vec3(e.x,0.,e.z)))),2.0)*(1.0-smoothstep(150.0,520.0,vd))*(0.75+0.25*sin(uTime*3.0-vy*20.0)); gl_FragColor=vec4(vec3(1.0,0.72,0.2)*a*0.6,1.0); }' }), golds.length); gp.frustumCulled = false; gp.renderOrder = 7; group.add(gp);
+  const bm = gp.material.clone(); bm.uniforms = U; bm.fragmentShader = bm.fragmentShader.replace('smoothstep(150.0,520.0,vd)', 'smoothstep(700.0,1300.0,vd)').replace('vec3(1.0,0.72,0.2)*a*0.6', 'vec3(1.0,0.22,0.55)*a*1.25*smoothstep(14.0,60.0,vd)');
+  beam = new THREE.InstancedMesh(gp.geometry, bm, 1); beam.frustumCulled = false; beam.renderOrder = 8; beam.visible = false; group.add(beam);
 }
 function drawGold() { golds.forEach((p, i) => { const on = T.mode === 'free' && !got.has(i); gm.setMatrixAt(i, on ? M.makeTranslation(p.x, p.y, p.z) : ZERO); gp.setMatrixAt(i, on ? M.makeScale(1, 90, 1).setPosition(p.x, p.y + 45, p.z) : ZERO); }); gm.instanceMatrix.needsUpdate = gp.instanceMatrix.needsUpdate = true; }
 
@@ -99,7 +101,7 @@ export function capture(touch) {
 export const T = { mode: '', on: false, t: 0, coins: 0, list: [], idx: 0, hit: 0, caught: 0, goal: 5, next: 0, target: null, course: 0 };
 export function build() { buildCoins(); buildGold(); buildRings(); buildDrone(); drawGold(); }
 export function start(mode, o = {}) {
-  Object.assign(T, { mode, on: false, t: 0, coins: 0, idx: 0, hit: 0, caught: 0, next: 1.5, coinT: -9, ps: undefined, course: o.course || 0, done: false, list: [], lock: -1, near: null }); D.on = false; D.caught = 0; dr.visible = false; guideT = 0; P.guide = P.target = null; P.climb = 0; P.capture = mode === 'chase' ? () => capture() : null; P.stopOk = mode === 'free';
+  Object.assign(T, { mode, on: false, t: 0, coins: 0, idx: 0, hit: 0, caught: 0, next: 1.5, coinT: -9, ps: undefined, course: o.course || 0, done: false, list: [], lock: -1, near: null }); D.on = false; D.caught = 0; dr.visible = beam.visible = false; guideT = 0; P.guide = P.target = null; P.climb = 0; P.capture = mode === 'chase' ? () => capture() : null; P.stopOk = mode === 'free';
   if (mode === 'race') setupRace(T.course); else setCoins(mode === 'title' ? [] : cityCoins()); drawGold();
 }
 export function begin() { T.on = true; T.t = 0; }
@@ -107,6 +109,7 @@ function finish() { T.on = false; T.done = true; P.target = P.guide = null; ev('
 export const tgt = new V3(); let guideT = 0;
 function losPt(q) { b.subVectors(q, P.pos); const d = Math.hypot(b.x, b.z); return d < 3 || !ray2(P.pos.x, P.pos.z, b.x / d, b.z / d, d, P.pos.y - 2); }
 export function update(dt) {
+  const bt = !T.on ? null : T.mode === 'free' ? T.near : T.mode === 'chase' && D.on && !D.caught ? D.p : null; beam.visible = !!bt; if (bt) { const w = clamp(bt.distanceTo(P.pos) / 70, 1, 3.2); beam.setMatrixAt(0, M.makeScale(w, 170, w).setPosition(bt.x, bt.y + 85, bt.z)); beam.instanceMatrix.needsUpdate = true; }
   drawRings(dt); stepCoins(dt); if (!T.on) { if (D.caught) stepDrone(dt); return; } T.t += dt; guideT -= dt; P.target = null;
   if (T.mode === 'race') { stepRace(dt); if (T.on) { P.target = tgt.copy(T.list[T.idx].p); P.guide = null; } }
   if (T.mode === 'chase') {
@@ -115,7 +118,7 @@ export function update(dt) {
   }
   if (T.mode === 'free') {
     golds.forEach((g, i) => { if (!got.has(i) && g.distanceTo(P.pos) < (P.assist >= 2 ? 7 : 12)) { got.add(i); drawGold(); P.gauge = 1; ev('gold', { p: g, n: got.size }); } });
-    let n = T.lock ?? -1; if (n < 0 || got.has(n)) { let md = 1e9; n = -1; golds.forEach((g, i) => { const d = g.distanceTo(P.pos); if (!got.has(i) && d < md) { md = d; n = i; } }); T.lock = n; }
+    let n = T.lock ?? -1; if (n < 0 || got.has(n)) { let md = 1e9; n = -1; golds.forEach((g, i) => { const h0 = Math.hypot(g.x - P.pos.x, g.z - P.pos.z) || 1, f = ((g.x - P.pos.x) * Math.sin(P.h) + (g.z - P.pos.z) * Math.cos(P.h)) / h0, d = Math.max(60, h0) * (1.7 - f); if (!got.has(i) && d < md) { md = d; n = i; } }); T.lock = n; }
     const bd = n < 0 ? 1e9 : golds[n].distanceTo(P.pos); T.near = n < 0 ? null : golds[n]; P.climb = 0; if (n >= 0) { const g = golds[n], hd = Math.hypot(g.x - P.pos.x, g.z - P.pos.z); if (hd < 130) P.climb = g.y + 9; if (bd < 70 && (g.x - P.pos.x) * Math.sin(P.h) + (g.z - P.pos.z) * Math.cos(P.h) > 0) {   // たかさは じぶんで かえられないので よせる。よこは じぶんで
       const auto = P.assist >= 2, free = auto || !(P.chose || Math.abs(P.steer) > 0.1); home(g, hd, auto ? 46 : 30, dt, true, auto ? 46 : free && P.assist > 0 ? 10 : 0); } } if (P.assist >= 2) P.target = T.near;
   }
